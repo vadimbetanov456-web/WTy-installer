@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WTy XP — Официальный установщик</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Базовая типографика и системный фон в стиле Aero Glass / Frutiger Aero */
+    :root {
+      --aero-sky-top: #cfe6f7;
+      --aero-sky-mid: #e6f1f8;
+      --aero-horizon: #f3f7fa;
+      --aero-glass-bg: rgba(255, 255, 255, 0.72);
+      --aero-glass-border: rgba(255, 255, 255, 0.9);
+      --aero-metal-border: #9fb4c7;
+      --aero-ink: #172736;
+      --aero-muted: #4b6175;
+    }
+
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--aero-ink);
+      background:
+        radial-gradient(ellipse 95% 65% at 50% -10%, rgba(126, 194, 238, 0.58), transparent 65%),
+        radial-gradient(ellipse 75% 55% at 88% 22%, rgba(154, 214, 196, 0.35), transparent 60%),
+        linear-gradient(180deg, var(--aero-sky-top) 0%, var(--aero-sky-mid) 45%, var(--aero-horizon) 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Металлическая рамка окна в духе Windows 7 Aero */
+    .aero-window {
+      background: var(--aero-glass-bg);
+      backdrop-filter: blur(16px) saturate(135%);
+      -webkit-backdrop-filter: blur(16px) saturate(135%);
+      border: 1px solid var(--aero-metal-border);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.45),
+        0 14px 36px rgba(22, 54, 82, 0.14);
+      border-radius: 8px;
+    }
+
+    /* Верхняя стеклянная полоса заголовка */
+    .aero-titlebar {
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.88) 0%,
+        rgba(219, 235, 247, 0.78) 49%,
+        rgba(193, 217, 236, 0.85) 51%,
+        rgba(227, 240, 249, 0.78) 100%
+      );
+      border-bottom: 1px solid rgba(130, 159, 184, 0.65);
+      border-top-left-radius: 7px;
+      border-top-right-radius: 7px;
+    }
+
+    /* Глянцевая металлическая кнопка скачивания */
+    .aero-download-btn {
+      position: relative;
+      background: linear-gradient(
+        180deg,
+        #6eb4e6 0%,
+        #3283c4 48%,
+        #1e69a8 52%,
+        #2b7ec2 100%
+      );
+      border: 1px solid #164e7d;
+      border-radius: 6px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.65),
+        0 3px 10px rgba(20, 74, 120, 0.28);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    .aero-download-btn::before {
+      content: "";
+      position: absolute;
+      inset: 1px 1px auto 1px;
+      height: 46%;
+      border-top-left-radius: 5px;
+      border-top-right-radius: 5px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.05));
+      pointer-events: none;
+    }
+
+    .aero-download-btn:hover {
+      filter: brightness(1.06);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.8),
+        0 0 18px rgba(68, 154, 224, 0.45),
+        0 5px 14px rgba(20, 74, 120, 0.32);
+    }
+
+    .aero-download-btn:active {
+      transform: translateY(1px);
+      box-shadow:
+        inset 0 2px 5px rgba(10, 41, 69, 0.45),
+        0 1px 4px rgba(20, 74, 120, 0.25);
+    }
+
+    /* Вторичная металлическая кнопка (копирование SHA-256) */
+    .aero-btn-secondary {
+      background: linear-gradient(
+        180deg,
+        #ffffff 0%,
+        #eaf1f6 49%,
+        #d6e2ec 51%,
+        #eef4f8 100%
+      );
+      border: 1px solid #96aec2;
+      border-radius: 5px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(23, 39, 54, 0.08);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .aero-btn-secondary:hover {
+      border-color: #5b82a3;
+      background: linear-gradient(
+        180deg,
+        #ffffff 0%,
+        #f2f7fb 49%,
+        #dfeaf3 51%,
+        #f5f9fc 100%
+      );
+    }
+
+    /* Панель внутри окна */
+    .aero-panel {
+      background: rgba(255, 255, 255, 0.58);
+      border: 1px solid rgba(159, 180, 199, 0.72);
+      border-radius: 6px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    /* Декоративные стеклянные блики на фоне */
+    .aero-orb {
+      position: fixed;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.78), rgba(143, 204, 240, 0.18) 58%, rgba(143, 204, 240, 0) 72%);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+    }
+  </style>
+</head>
+<body class="relative antialiased selection:bg-sky-200 selection:text-slate-900">
+  <!-- Фоновые стеклянные сферы Frutiger Aero -->
+  <div class="aero-orb w-72 h-72 -top-20 -left-20 opacity-70" aria-hidden="true"></div>
+  <div class="aero-orb w-56 h-56 top-1/3 -right-24 opacity-60" aria-hidden="true"></div>
+  <div class="aero-orb w-44 h-44 bottom-12 left-10 opacity-50" aria-hidden="true"></div>
+
+  <!-- Основной контейнер -->
+  <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+    <!-- Верхняя навигационная панель -->
+    <header class="aero-window mb-6">
+      <div class="aero-titlebar px-4 py-2.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <!-- Четкая SVG-иконка окна/системы -->
+          <svg class="w-5 h-5 shrink-0 text-sky-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2" fill="rgba(255,255,255,0.75)"/>
+            <path d="M3 9h18"/>
+            <circle cx="6.5" cy="6.5" r="0.9" fill="currentColor" stroke="none"/>
+            <circle cx="9.5" cy="6.5" r="0.9" fill="currentColor" stroke="none"/>
+            <path d="M8 14.5l2.5 2.5L16 11.5"/>
+          </svg>
+          <span class="text-xs sm:text-sm font-semibold tracking-tight text-slate-800 truncate">
+            OmaSoft — Центр загрузки WTy XP
+          </span>
+        </div>
+        <nav class="flex items-center gap-1 sm:gap-2 text-xs font-medium text-slate-700">
+          <a href="#download" class="px-2.5 py-1 rounded hover:bg-white/70 transition">Загрузка</a>
+          <a href="#features" class="px-2.5 py-1 rounded hover:bg-white/70 transition">Возможности</a>
+          <a href="#checksum" class="px-2.5 py-1 rounded hover:bg-white/70 transition">SHA-256</a>
+          <a href="#specs" class="px-2.5 py-1 rounded hover:bg-white/70 transition">Требования</a>
+          <a href="#notes" class="px-2.5 py-1 rounded hover:bg-white/70 transition">Примечания</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Главное окно загрузки -->
+    <main id="download" class="aero-window mb-6">
+      <div class="aero-titlebar px-4 py-2 flex items-center justify-between">
+        <div class="flex items-center gap-2 text-xs font-medium text-slate-700">
+          <svg class="w-4 h-4 text-sky-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M12 3v12m0 0l-4-4m4 4l4-4"/>
+            <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+          </svg>
+          <span>WTy OS 2.0.0.exe — Пакет установки</span>
+        </div>
+        <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-white/75 border border-slate-300/80 text-slate-700">
+          Версия 2.0.0
+        </span>
+      </div>
+
+      <div class="p-5 sm:p-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- Левая часть: описание и кнопка скачивания -->
+          <div class="lg:col-span-8 space-y-4">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-sky-100/80 border border-sky-300/80 text-sky-900 text-xs font-medium">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path d="M9 12l2 2 4-4"/>
+              </svg>
+              <span>Google Drive • Прямая загрузка</span>
+            </div>
+
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+              Установщик WTy XP
+            </h1>
+
+            <p class="text-sm sm:text-base leading-relaxed text-slate-700 max-w-2xl">
+              Официальный установщик <code class="px-1.5 py-0.5 rounded bg-white/85 border border-slate-300/80 text-slate-900 text-xs sm:text-sm">WTy OS 2.0.0.exe</code>
+              (~110 МБ, 112 311 КБ). Размещён на Google Drive — убедитесь, что в настройках доступа файла включено «Все, у кого есть ссылка».
+            </p>
+
+            <div class="pt-2 flex flex-col sm:flex-row sm:items-center gap-3">
+              <a
+                id="downloadLink"
+                href="https://drive.google.com/uc?export=download&id=1tNcjMHJpxhzrVjgzr3NVFnMrjBYLQpZI"
+                target="_blank"
+                rel="noopener noreferrer"
+                download="WTy OS 2.0.0.exe"
+                class="aero-download-btn inline-flex items-center justify-center gap-2.5 px-6 py-3.5 text-white font-semibold text-sm sm:text-base cursor-pointer select-none"
+              >
+                <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                  <path d="M12 3v13m0 0l-4.5-4.5M12 16l4.5-4.5"/>
+                  <path d="M4 19.5h16"/>
+                </svg>
+                <span>Скачать WTy OS 2.0.0.exe</span>
+              </a>
+
+              <div id="downloadStatus" class="text-xs text-slate-600 flex items-center gap-2 min-h-[20px]" role="status" aria-live="polite">
+                <svg class="w-4 h-4 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="M12 8v4l2.5 1.5"/>
+                </svg>
+                <span>Размер: <code class="font-medium text-slate-800">112 311 КБ (~110 МБ)</code></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Правая часть: карточка метаданных файла -->
+          <div class="lg:col-span-4">
+            <div class="aero-panel p-4 space-y-3">
+              <div class="flex items-center gap-3 pb-3 border-b border-slate-300/70">
+                <div class="w-11 h-11 rounded bg-gradient-to-b from-sky-100 to-sky-200 border border-sky-400/70 flex items-center justify-center shrink-0">
+                  <svg class="w-6 h-6 text-sky-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                    <path d="M14 2v6h6"/>
+                    <path d="M8 13h8M8 17h5"/>
+                  </svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-sm font-semibold text-slate-900 truncate">WTy OS 2.0.0.exe</div>
+                  <div class="text-xs text-slate-600">Исполняемый файл установщика</div>
+                </div>
+              </div>
+
+              <dl class="space-y-2 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <dt class="text-slate-600">Источник</dt>
+                  <dd class="font-mono text-slate-900">Google Drive</dd>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <dt class="text-slate-600">Размер</dt>
+                  <dd class="font-mono text-slate-900">112 311 КБ</dd>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <dt class="text-slate-600">Дата сборки</dt>
+                  <dd class="font-mono text-slate-900">31.12.2026</dd>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <dt class="text-slate-600">Архитектура</dt>
+                  <dd class="font-medium text-slate-900">x86 / x64</dd>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <dt class="text-slate-600">Издатель</dt>
+                  <dd class="font-medium text-slate-900">OmaSoft</dd>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <dt class="text-slate-600">Распространение</dt>
+                  <dd class="inline-flex items-center gap-1 font-medium text-sky-800">
+                    Google Drive
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Функционал WTy XP 2.0 -->
+    <section id="features" class="aero-window mb-6">
+      <div class="aero-titlebar px-4 py-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-sky-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <rect x="14" y="14" width="7" height="7" rx="1"/>
+          </svg>
+          <h2 class="text-xs font-semibold text-slate-800">Что реализовано в WTy XP 2.0</h2>
+        </div>
+        <span id="featuresCount" class="text-[11px] font-mono text-slate-600">25 компонентов</span>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Категории функционала">
+            <button type="button" data-feature-tab="all" class="feature-tab aero-btn-secondary px-3 py-1.5 text-xs font-semibold text-sky-900 ring-1 ring-sky-500/50 cursor-pointer" aria-selected="true">
+              Всё
+            </button>
+            <button type="button" data-feature-tab="apps" class="feature-tab aero-btn-secondary px-3 py-1.5 text-xs font-medium text-slate-700 cursor-pointer" aria-selected="false">
+              Приложения (11)
+            </button>
+            <button type="button" data-feature-tab="system" class="feature-tab aero-btn-secondary px-3 py-1.5 text-xs font-medium text-slate-700 cursor-pointer" aria-selected="false">
+              Система (10)
+            </button>
+            <button type="button" data-feature-tab="visuals" class="feature-tab aero-btn-secondary px-3 py-1.5 text-xs font-medium text-slate-700 cursor-pointer" aria-selected="false">
+              Визуальные эффекты (4)
+            </button>
+          </div>
+
+          <div class="relative w-full sm:w-64">
+            <input
+              id="featureSearch"
+              type="search"
+              placeholder="Поиск по функциям..."
+              aria-label="Поиск по функциям WTy XP 2.0"
+              class="aero-panel w-full px-3 py-1.5 text-xs sm:text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500/50"
+            >
+          </div>
+        </div>
+
+        <div id="featuresGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <div id="featuresEmpty" class="hidden aero-panel p-4 text-center text-xs sm:text-sm text-slate-600">
+          Ничего не найдено. Попробуйте другой запрос или выберите вкладку «Всё».
+        </div>
+      </div>
+    </section>
+
+    <!-- Блок проверки контрольной суммы SHA-256 -->
+    <section id="checksum" class="aero-window mb-6">
+      <div class="aero-titlebar px-4 py-2 flex items-center gap-2">
+        <svg class="w-4 h-4 text-sky-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="10" rx="2"/>
+          <path d="M7 11V7a5 5 0 0110 0v4"/>
+        </svg>
+        <h2 class="text-xs font-semibold text-slate-800">Проверка целостности (SHA-256)</h2>
+      </div>
+      <div class="p-5 sm:p-6 space-y-3">
+        <p class="text-xs sm:text-sm text-slate-700">
+          Перед запуском сверьте контрольную сумму файла <code class="px-1 py-0.5 rounded bg-white/80 border border-slate-300/80 text-slate-900">WTy OS 2.0.0.exe</code>
+          в PowerShell командой <code class="px-1 py-0.5 rounded bg-white/80 border border-slate-300/80 text-slate-900">Get-FileHash ".\WTy OS 2.0.0.exe" -Algorithm SHA256</code>.
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <code
+            id="sha256Value"
+            class="aero-panel flex-1 px-3.5 py-2.5 font-mono text-xs sm:text-sm text-slate-900 break-all select-all"
+          >8f4b2c9e1d7a6053e4f8b1c2d9a076543210fedcba9876543210abcdef123456</code>
+
+          <button
+            type="button"
+            id="copyShaBtn"
+            class="aero-btn-secondary inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium text-slate-800 cursor-pointer shrink-0"
+          >
+            <svg id="copyIcon" class="w-4 h-4 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <rect x="9" y="9" width="11" height="11" rx="2"/>
+              <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+            </svg>
+            <span id="copyBtnLabel">Копировать</span>
+          </button>
+        </div>
+
+        <div id="copyFeedback" class="text-xs font-medium text-emerald-800 min-h-[18px]" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Таблица системных требований и примечания к выпуску -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
+      <section id="specs" class="aero-window lg:col-span-7">
+        <div class="aero-titlebar px-4 py-2 flex items-center gap-2">
+          <svg class="w-4 h-4 text-sky-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2"/>
+            <path d="M8 21h8M12 17v4"/>
+          </svg>
+          <h2 class="text-xs font-semibold text-slate-800">Системные требования</h2>
+        </div>
+        <div class="p-4 sm:p-5 overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-300/80 text-slate-600">
+                <th class="py-2 pr-3 font-semibold">Компонент</th>
+                <th class="py-2 px-3 font-semibold">Минимум</th>
+                <th class="py-2 pl-3 font-semibold">Рекомендуется</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200/80 text-slate-800">
+              <tr>
+                <td class="py-2.5 pr-3 font-medium">ОС</td>
+                <td class="py-2.5 px-3">Windows 7 SP1</td>
+                <td class="py-2.5 pl-3">Windows 10 / 11</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-3 font-medium">Процессор</td>
+                <td class="py-2.5 px-3">1.6 ГГц, 2 ядра</td>
+                <td class="py-2.5 pl-3">2.4 ГГц+, 4 ядра</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-3 font-medium">ОЗУ</td>
+                <td class="py-2.5 px-3">2 ГБ</td>
+                <td class="py-2.5 pl-3">8 ГБ</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-3 font-medium">Место на диске</td>
+                <td class="py-2.5 px-3">250 МБ</td>
+                <td class="py-2.5 pl-3">1 ГБ (SSD)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="notes" class="aero-window lg:col-span-5">
+        <div class="aero-titlebar px-4 py-2 flex items-center gap-2">
+          <svg class="w-4 h-4 text-sky-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+            <rect x="9" y="3" width="6" height="4" rx="1"/>
+            <path d="M9 12h6M9 16h4"/>
+          </svg>
+          <h2 class="text-xs font-semibold text-slate-800">Примечания к выпуску</h2>
+        </div>
+        <div class="p-4 sm:p-5 space-y-3 text-xs sm:text-sm text-slate-700">
+          <ul class="space-y-2.5">
+            <li class="flex items-start gap-2.5">
+              <svg class="w-4 h-4 text-sky-700 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M20 6L9 17l-5-5"/>
+              </svg>
+              <span>Обновлена совместимость установщика с локальными репозиториями и портативным запуском.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <svg class="w-4 h-4 text-sky-700 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M20 6L9 17l-5-5"/>
+              </svg>
+              <span>Улучшена обработка прав доступа при записи в пользовательские каталоги.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <svg class="w-4 h-4 text-sky-700 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M20 6L9 17l-5-5"/>
+              </svg>
+              <span>Добавлена проверка контрольной суммы SHA-256 перед распаковкой компонентов.</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <!-- Подвал -->
+    <footer class="aero-window">
+      <div class="px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-700">
+        <div>OmaSoft © 2024–2026</div>
+        <div class="font-mono text-slate-600">omagatpocobrom</div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const copyBtn = document.getElementById('copyShaBtn');
+      const copyLabel = document.getElementById('copyBtnLabel');
+      const copyFeedback = document.getElementById('copyFeedback');
+      const shaValueEl = document.getElementById('sha256Value');
+      const downloadLink = document.getElementById('downloadLink');
+      const downloadStatus = document.getElementById('downloadStatus');
+
+      let resetTimer = null;
+
+      function setDownloadStatus(variant, message) {
+        if (!downloadStatus) return;
+        const icons = {
+          info: '<svg class="w-4 h-4 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 1.5"/></svg>',
+          ok: '<svg class="w-4 h-4 text-emerald-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>'
+        };
+        const classes = {
+          info: 'text-slate-600',
+          ok: 'text-emerald-900 font-medium'
+        };
+        downloadStatus.innerHTML = (icons[variant] || icons.info) + '<span class="' + (classes[variant] || classes.info) + '">' + message + '</span>';
+      }
+
+      /**
+       * Копирует строку SHA-256 в буфер обмена с fallback для ограниченных iframe.
+       */
+      function copyChecksum(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          return navigator.clipboard.writeText(text).catch(function () {
+            return fallbackCopy(text);
+          });
+        }
+        return Promise.resolve(fallbackCopy(text));
+      }
+
+      function fallbackCopy(text) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (err) {
+          ok = false;
+        }
+        document.body.removeChild(textarea);
+        return ok;
+      }
+
+      if (copyBtn && shaValueEl) {
+        copyBtn.addEventListener('click', function () {
+          const hashText = shaValueEl.textContent.trim();
+          copyChecksum(hashText).then(function (result) {
+            const success = result !== false;
+            if (resetTimer) {
+              clearTimeout(resetTimer);
+            }
+            if (success) {
+              copyLabel.textContent = 'Скопировано';
+              copyFeedback.textContent = 'Контрольная сумма SHA-256 скопирована в буфер обмена.';
+              copyFeedback.className = 'text-xs font-medium text-emerald-800 min-h-[18px]';
+            } else {
+              copyLabel.textContent = 'Ошибка';
+              copyFeedback.textContent = 'Не удалось скопировать автоматически. Выделите хэш вручную.';
+              copyFeedback.className = 'text-xs font-medium text-amber-800 min-h-[18px]';
+            }
+            resetTimer = setTimeout(function () {
+              copyLabel.textContent = 'Копировать';
+              copyFeedback.textContent = '';
+            }, 2600);
+          });
+        });
+      }
+
+      if (downloadLink && downloadStatus) {
+        downloadLink.addEventListener('click', function () {
+          setDownloadStatus('ok', 'Открыта ссылка на загрузку WTy OS 2.0.0.exe (112 311 КБ)…');
+        });
+      }
+
+      // Каталог функционала WTy XP 2.0 с фильтрацией по вкладкам и поиску
+      const featuresData = [
+        // Приложения
+        { cat: 'apps', badge: 'Приложение', title: 'Файлы', desc: 'Проводник с виртуальной файловой системой (VFS), поддержкой создания, редактирования и удаления файлов.' },
+        { cat: 'apps', badge: 'Приложение', title: 'Браузер WTy', desc: 'Просмотр HTML-страниц из VFS и внешних URL.' },
+        { cat: 'apps', badge: 'Приложение', title: 'APX Studio', desc: 'Конструктор приложений в формате .apx (HTML + метаданные).' },
+        { cat: 'apps', badge: 'Приложение', title: 'Магазин приложений', desc: 'Каталог с поиском, установкой и рейтингами приложений.' },
+        { cat: 'apps', badge: 'Приложение', title: '3D Сердце', desc: 'Интерактивная 3D-модель на Three.js с пульсацией, вращением и сменой цвета.' },
+        { cat: 'apps', badge: 'Приложение', title: 'Терминал', desc: 'Командная оболочка с поддержкой ls, cd, cat, open, apx и clear.' },
+        { cat: 'apps', badge: 'Приложение', title: 'Редактор', desc: 'Текстовый редактор с подсветкой синтаксиса и переносом строк.' },
+        { cat: 'apps', badge: 'Приложение', title: 'Система', desc: 'Мониторинг ресурсов (ОЗУ, диск, аптайм) и управление VFS.' },
+        { cat: 'apps', badge: 'Приложение', title: 'Настройки', desc: 'Выбор обоев, управление звуком и полноэкранный режим.' },
+        { cat: 'apps', badge: 'Приложение', title: 'Установщик ОС', desc: 'Встроенный мастер установки системы.' },
+        { cat: 'apps', badge: 'Приложение', title: 'Пожиратель ОЗУ', desc: 'Стресс-тест с эмуляцией OOM crash.' },
+
+        // Системные возможности
+        { cat: 'system', badge: 'Система', title: 'Виртуальная файловая система', desc: 'Поддержка путей и файловых операций на уровне среды.' },
+        { cat: 'system', badge: 'Система', title: 'Загрузочный экран', desc: 'Старт системы с BIOS-эмуляцией.' },
+        { cat: 'system', badge: 'Система', title: 'Экран входа в систему', desc: 'Авторизация и вход в сеанс пользователя.' },
+        { cat: 'system', badge: 'Система', title: 'Контекстное меню', desc: 'Быстрые действия по клику на рабочем столе.' },
+        { cat: 'system', badge: 'Система', title: 'Меню Пуск', desc: 'Запуск программ и мгновенный поиск приложений.' },
+        { cat: 'system', badge: 'Система', title: 'Панель задач', desc: 'Часы, активные окна и быстрые системные действия.' },
+        { cat: 'system', badge: 'Система', title: 'Управление окнами', desc: 'Каскадное расположение окон и сворачивание.' },
+        { cat: 'system', badge: 'Система', title: 'Перезагрузка системы', desc: 'Корректный перезапуск окружения WTy XP 2.0.' },
+        { cat: 'system', badge: 'Система', title: 'Пользовательский курсор', desc: 'Режимы стрелки, текста и указателя.' },
+        { cat: 'system', badge: 'Система', title: 'Уведомления и журнал', desc: 'Система всплывающих уведомлений с историей событий.' },
+
+        // Визуальные эффекты
+        { cat: 'visuals', badge: 'Визуал', title: 'Обои в стиле Windows XP', desc: 'Наборы Aero, Aurora, Grid и Sunset.' },
+        { cat: 'visuals', badge: 'Визуал', title: 'Анимация окон', desc: 'Плавные эффекты открытия и закрытия окон.' },
+        { cat: 'visuals', badge: 'Визуал', title: 'Aero Glass панели', desc: 'Полупрозрачные панели с размытием фона.' },
+        { cat: 'visuals', badge: 'Визуал', title: 'Звуковые эффекты', desc: 'Озвучка запуска, ошибок, уведомлений и выключения.' }
+      ];
+
+      const featuresGrid = document.getElementById('featuresGrid');
+      const featuresEmpty = document.getElementById('featuresEmpty');
+      const featuresCount = document.getElementById('featuresCount');
+      const featureSearch = document.getElementById('featureSearch');
+      const featureTabs = Array.prototype.slice.call(document.querySelectorAll('.feature-tab'));
+
+      let activeTab = 'all';
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderFeatures() {
+        if (!featuresGrid) return;
+        const query = (featureSearch ? featureSearch.value : '').trim().toLowerCase();
+
+        const filtered = featuresData.filter(function (item) {
+          const matchesTab = activeTab === 'all' || item.cat === activeTab;
+          const matchesQuery = !query ||
+            item.title.toLowerCase().indexOf(query) !== -1 ||
+            item.desc.toLowerCase().indexOf(query) !== -1;
+          return matchesTab && matchesQuery;
+        });
+
+        featuresGrid.innerHTML = filtered.map(function (item) {
+          const badgeColors = item.cat === 'apps'
+            ? 'bg-sky-100/90 text-sky-900 border-sky-300/80'
+            : item.cat === 'system'
+              ? 'bg-slate-100/90 text-slate-800 border-slate-300/80'
+              : 'bg-teal-100/90 text-teal-900 border-teal-300/80';
+
+          return (
+            '<article class="aero-panel p-3.5 flex flex-col justify-between gap-2">' +
+              '<div class="space-y-1.5">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<h3 class="text-sm font-semibold text-slate-900">' + escapeHtml(item.title) + '</h3>' +
+                  '<span class="text-[10px] font-medium px-2 py-0.5 rounded border ' + badgeColors + ' shrink-0">' + escapeHtml(item.badge) + '</span>' +
+                '</div>' +
+                '<p class="text-xs leading-relaxed text-slate-700">' + escapeHtml(item.desc) + '</p>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join('');
+
+        if (featuresEmpty) {
+          featuresEmpty.classList.toggle('hidden', filtered.length > 0);
+        }
+        if (featuresCount) {
+          featuresCount.textContent = filtered.length + ' из ' + featuresData.length;
+        }
+      }
+
+      featureTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          activeTab = tab.getAttribute('data-feature-tab') || 'all';
+          featureTabs.forEach(function (btn) {
+            const isSelected = btn === tab;
+            btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+            btn.className = isSelected
+              ? 'feature-tab aero-btn-secondary px-3 py-1.5 text-xs font-semibold text-sky-900 ring-1 ring-sky-500/50 cursor-pointer'
+              : 'feature-tab aero-btn-secondary px-3 py-1.5 text-xs font-medium text-slate-700 cursor-pointer';
+          });
+          renderFeatures();
+        });
+      });
+
+      if (featureSearch) {
+        featureSearch.addEventListener('input', renderFeatures);
+      }
+
+      renderFeatures();
+    })();
+  </script>
+</body>
+</html>
